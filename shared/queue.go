@@ -1,54 +1,43 @@
 package shared
 
-import (
-	"container/list"
-	"fmt"
-)
+// Queue is a FIFO queue of any type: q := shared.NewQueue[Point]()
+type Queue[T any] struct {
+	items []T
+}
 
-// TODO: this should allow arbitrary types, but ok for now
+func NewQueue[T any](items ...T) *Queue[T] {
+	return &Queue[T]{items: items}
+}
 
-func NewQueue() *Queue {
-	return &Queue{
-		queue: list.New(),
+func (q *Queue[T]) Enqueue(values ...T) {
+	q.items = append(q.items, values...)
+}
+
+// Dequeue removes and returns the front item. It panics if the queue is empty,
+// so loop with `for !q.Empty()`.
+func (q *Queue[T]) Dequeue() T {
+	if len(q.items) == 0 {
+		panic("dequeue from empty queue")
 	}
+	value := q.items[0]
+	var zero T
+	q.items[0] = zero // let the GC collect it
+	q.items = q.items[1:]
+	return value
 }
 
-type Queue struct {
-	queue *list.List
-}
-
-func (q *Queue) Enqueue(value interface{}) {
-	q.queue.PushBack(value)
-}
-
-func (q *Queue) Dequeue() (interface{}, error) {
-	if q.queue.Len() > 0 {
-		element := q.queue.Front()
-		if val, ok := element.Value.(int); ok {
-			q.queue.Remove(element)
-			return val, nil
-		}
-		return 0, fmt.Errorf("error: datatype incorrect while dequeuing")
+// Peek returns the front item without removing it. Panics if empty.
+func (q *Queue[T]) Peek() T {
+	if len(q.items) == 0 {
+		panic("peek on empty queue")
 	}
-	return 0, fmt.Errorf("error: empty queue")
+	return q.items[0]
 }
 
-// func (q *Queue) Peek() (interface{}, error) {
-// 	if q.queue.Len() > 0 {
-
-// 		return q.queue.Front()
-// 		// if val, ok := q.queue.Front().Value.(int); ok {
-// 		// 	return val, nil
-// 		// }
-// 		// return 0, fmt.Errorf("error: datatype incorrect while peeking")
-// 	}
-// 	return 0, fmt.Errorf("error: empty queue")
-// }
-
-func (q *Queue) Size() int {
-	return q.queue.Len()
+func (q *Queue[T]) Size() int {
+	return len(q.items)
 }
 
-func (q *Queue) Empty() bool {
-	return q.queue.Len() == 0
+func (q *Queue[T]) Empty() bool {
+	return len(q.items) == 0
 }

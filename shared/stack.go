@@ -1,49 +1,41 @@
 package shared
 
-import (
-	"errors"
-	"sync"
-)
-
-type Stack struct {
-	lock sync.Mutex // you don't have to do this if you don't want thread safety
-	s    []string
+// Stack is a LIFO stack of any type: s := shared.NewStack[string]()
+type Stack[T any] struct {
+	items []T
 }
 
-func NewStack() *Stack {
-	return &Stack{sync.Mutex{}, make([]string, 0)}
+func NewStack[T any](items ...T) *Stack[T] {
+	return &Stack[T]{items: items}
 }
 
-func (s *Stack) Push(v string) {
-	s.lock.Lock()
-	defer s.lock.Unlock()
-
-	s.s = append(s.s, v)
+func (s *Stack[T]) Push(values ...T) {
+	s.items = append(s.items, values...)
 }
 
-func (s *Stack) Pop() (string, error) {
-	s.lock.Lock()
-	defer s.lock.Unlock()
-
-	l := len(s.s)
-	if l == 0 {
-		return "", errors.New("empty stack")
+// Pop removes and returns the top item. Panics if the stack is empty.
+func (s *Stack[T]) Pop() T {
+	if len(s.items) == 0 {
+		panic("pop from empty stack")
 	}
-
-	res := s.s[l-1]
-	s.s = s.s[:l-1]
-	return res, nil
+	last := len(s.items) - 1
+	value := s.items[last]
+	s.items = s.items[:last]
+	return value
 }
 
-func (s *Stack) Peek() (string, error) {
-	s.lock.Lock()
-	defer s.lock.Unlock()
-
-	l := len(s.s)
-	if l == 0 {
-		return "", errors.New("empty stack")
+// Peek returns the top item without removing it. Panics if empty.
+func (s *Stack[T]) Peek() T {
+	if len(s.items) == 0 {
+		panic("peek on empty stack")
 	}
+	return s.items[len(s.items)-1]
+}
 
-	res := s.s[l-1]
-	return res, nil
+func (s *Stack[T]) Size() int {
+	return len(s.items)
+}
+
+func (s *Stack[T]) Empty() bool {
+	return len(s.items) == 0
 }

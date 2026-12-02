@@ -75,3 +75,41 @@ func (d Direction) Reverse() Direction {
 	}
 	panic("invalid direction")
 }
+
+// Delta is the Point offset for one step in this direction (Up is Y-1).
+func (d Direction) Delta() Point {
+	switch d {
+	case Up:
+		return Point{0, -1}
+	case Down:
+		return Point{0, 1}
+	case Left:
+		return Point{-1, 0}
+	case Right:
+		return Point{1, 0}
+	}
+	panic("invalid direction")
+}
+
+// TurnRight rotates 90 degrees clockwise.
+func (d Direction) TurnRight() Direction {
+	switch d {
+	case Up:
+		return Right
+	case Right:
+		return Down
+	case Down:
+		return Left
+	case Left:
+		return Up
+	}
+	panic("invalid direction")
+}
+
+// TurnLeft rotates 90 degrees counter-clockwise.
+func (d Direction) TurnLeft() Direction {
+	return d.TurnRight().Reverse()
+}
+
+// Directions4 lists the four real directions, clockwise from Up.
+var Directions4 = []Direction{Up, Right, Down, Left}
