@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Advent of Code helpers. Days are zero-padded: `./aoc new 3` -> 2026/day03
+# Override the year with: YEAR=2025 ./aoc <command> ...
+set -euo pipefail
+
+cd "$(dirname "$0")"
+year="${YEAR:-2026}"
+
+usage() {
+    cat <<EOF
+usage: ./aoc <command> <day> [args]
+
+  new <day>          scaffold a day from the template, then fetch its input
+  fetch <day>        download puzzle input (needs AOC_SESSION or ~/.config/aoc/session)
+  run <day> [file]   run a day against input_sample (or pass: input)
+  test <day>         run a day's tests
+  open <day>         open the puzzle in the browser
+
+year defaults to $year; override with YEAR=2025 ./aoc ...
+EOF
+}
+
+dir_for() { printf '%s/day%02d' "$year" "$1"; }
+
+fetch() {
+    local day=$1 dir session
+    dir=$(dir_for "$day")
+    session="${AOC_SESSION:-$(cat ~/.config/aoc/session 2>/dev/null || true)}"
+    [ -n "$session" ] || { echo "no session cookie: set AOC_SESSION or write it to ~/.config/aoc/session"; return 1; }
+    [ -s "$dir/input" ] && { echo "$dir/input already exists"; return 0; }
+    mkdir -p "$dir"
+    curl -fsS --cookie "session=$session" \
+        -A "github.com/corymurphy/adventofcode via curl" \
+        -o "$dir/input" "https://adventofcode.com/$year/day/$day/input"
+    echo "fetched $dir/input ($(wc -l < "$dir/input") lines)"
+}
+
+new() {
+    local day=$1 dir
+    dir=$(dir_for "$day")
+    if [ -e "$dir/main.go" ]; then echo "$dir/main.go already exists"; return 1; fi
+    mkdir -p "$dir"
+    cp -n "$year"/.template/*.go "$dir/"
+    touch "$dir/input_sample"
+    [ -f "$dir/README.md" ] || printf '# Day %d\n\nhttps://adventofcode.com/%s/day/%d\n' "$day" "$year" "$day" > "$dir/README.md"
+    echo "created $dir"
+    fetch "$day" || echo "(input not fetched; set AOC_SESSION and run: ./aoc fetch $day)"
+}
+
+cmd="${1:-}"
+day="${2:-}"
+if [ -z "$cmd" ] || [ -z "$day" ]; then usage; exit 1; fi
+# strip leading zeros so `./aoc run 03` works
+day=$((10#$day))
+
+case "$cmd" in
+    new)   new "$day" ;;
+    fetch) fetch "$day" ;;
+    run)   cd "$(dir_for "$day")" && go run . "${3:-input_sample}" ;;
+    test)  cd "$(dir_for "$day")" && go test -v . ;;
+    open)  xdg-open "https://adventofcode.com/$year/day/$day" ;;
+    *)     usage; exit 1 ;;
+esac

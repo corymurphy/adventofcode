@@ -4,4 +4,5 @@ results
 __pycache__/
 
 # AoC asks that puzzle inputs not be published
-2026/day*/input
+/*/day*/input
+/*/day*/input2

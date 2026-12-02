@@ -11,7 +11,7 @@ import (
 func readInput(t *testing.T, path string) []string {
 	t.Helper()
 	if _, err := os.Stat(path); err != nil {
-		t.Skipf("%s not found (run: just fetch <day>)", path)
+		t.Skipf("%s not found (run: ./aoc fetch <day>)", path)
 	}
 	return shared.ReadInput(path)
 }
